@@ -1,0 +1,53 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { itemKey, groupItems, joinNames } from "../lib/items.ts";
+import { listText, fileName, totalLabel } from "../lib/text.ts";
+
+const same = (...names: string[]) => {
+  const keys = names.map(n => itemKey(n));
+  assert.ok(keys[0], names[0]);
+  assert.equal(new Set(keys).size, 1, JSON.stringify(names.map((n, i) => [n, keys[i]])));
+};
+const differ = (a: string, b: string) => assert.notEqual(itemKey(a), itemKey(b), `${a} / ${b}`);
+
+test("acento, caixa, espaço e pontuação não criam item novo", () => same("Carvão", "carvao", "  CARVÃO! ", "carvão 🔥"));
+test("quantidade e unidade não criam item novo", () => {
+  same("carvão", "2 carvões", "2x carvão", "3kg de carvão", "1,5 kg carvão", "pacote de carvão", "2 sacos de carvão", "um carvão", "carvão 5kg", "carvão (2)");
+  same("coca", "Coca-Cola", "2 litros de coca", "coca cola 2L");
+});
+test("plural e singular são o mesmo item", () => {
+  same("pão", "pães"); same("limão", "limões"); same("guardanapo", "guardanapos"); same("talher", "talheres");
+  same("papel toalha", "papéis toalha"); same("copo descartável", "copos descartáveis"); same("arroz", "arroz"); same("doce", "doces");
+  same("pão de alho", "pães de alho"); same("cadeira", "2 cadeiras");
+});
+test("itens diferentes continuam diferentes", () => {
+  differ("pão", "pão de alho"); differ("gelo", "saco de lixo"); differ("caixa de som", "som ambiente"); differ("lixo", "saco de lixo");
+  differ("coca zero", "coca"); differ("sal grosso", "sal"); differ("copo", "corpo");
+  same("caixa de som", "2 caixas de som");
+});
+test("nome feito só de número ou emoji ainda gera chave", () => { assert.ok(itemKey("51")); assert.ok(itemKey("🍺")); differ("🍺", "🍷"); });
+
+const it = (person: string, name: string, id = person + name) => ({ id, person, name, mine: false });
+test("agrupa repetidos, conta e mostra quem leva", () => {
+  const g = groupItems([it("João", "Carvão"), it("Bia", "gelo"), it("Ana", "2 carvões")]);
+  assert.deepEqual(g.map(x => [x.name, x.count, x.entries.map(e => e.person)]), [["Carvão", 2, ["João", "Ana"]], ["Gelo", 1, ["Bia"]]]);
+});
+test("junta nomes em português sem repetir", () => {
+  assert.equal(joinNames(["João"]), "João");
+  assert.equal(joinNames(["João", "Ana", "joão"]), "João e Ana");
+  assert.equal(joinNames(["João", "Ana", "Bia"]), "João, Ana e Bia");
+});
+test("texto do WhatsApp tem título, contagem, nomes e link uma única vez", () => {
+  const t = listText("Churrasco", groupItems([it("João", "Carvão"), it("Ana", "2 carvões"), it("Bia", "gelo")]), "https://x.y/l/abc");
+  assert.equal(t, "*Churrasco*\n\n• Carvão (2x): João, Ana (2 carvões)\n• Gelo: Bia\n\nVeja a lista e coloque o que você vai levar:\nhttps://x.y/l/abc");
+});
+test("lista vazia convida em vez de mostrar nada", () => assert.match(listText("Festa", [], "https://x.y"), /Ninguém colocou nada ainda/));
+test("nome de arquivo seguro", () => { assert.equal(fileName("Churrasco do João / 2026!", "pdf"), "lista-churrasco-do-joao-2026.pdf"); assert.equal(fileName("🍖", "png"), "lista.png"); });
+
+test("lista de nomes no WhatsApp sai numerada, com descrição", () => assert.equal(
+  listText("Convidados", groupItems([it("", "ana"), it("", "Marcos")], "names"), "https://x.y/l/abc", { kind: "names", description: "Até sexta", limit: 10 }),
+  "*Convidados*\nAté sexta\n\n1. Ana\n2. Marcos\n\n2 de 10\n\nVeja a lista e coloque o seu nome:\nhttps://x.y/l/abc"));
+test("contagem no singular e no plural", () => {
+  assert.equal(totalLabel(groupItems([it("Ana", "gelo")])), "1 item"); assert.equal(totalLabel([]), "0 itens");
+  assert.equal(totalLabel(groupItems([it("", "Ana")], "names"), { kind: "names" }), "1 nome"); assert.equal(totalLabel([], { limit: 5 }), "0 de 5");
+});
