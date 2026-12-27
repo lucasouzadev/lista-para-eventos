@@ -18,7 +18,9 @@ jobs:
     env:
       DATABASE_URL: postgres://lista:local@localhost:5432/lista
     steps:
+      # O repositório usa hashes SHA-256, que o checkout não acha pelo commit; pelo nome do ramo, sim.
       - uses: actions/checkout@v4
+        with: { ref: "${{ github.head_ref || github.ref_name }}" }
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
