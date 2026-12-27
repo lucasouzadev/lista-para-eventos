@@ -106,7 +106,7 @@ test("sem share no navegador, copia o texto e baixa o arquivo", async () => {
   await p.addInitScript(() => Object.defineProperty(navigator, "share", { value: undefined }));
   await p.goto(BASE); await p.getByLabel("Nome da lista").fill("Jogos"); await p.getByRole("button", { name: "Criar lista" }).click(); await p.waitForURL(/\/l\//);
   await share(p); const d = p.getByRole("dialog");
-  await d.getByRole("button", { name: "Texto" }).click(); await d.getByText("Texto copiado").waitFor();
+  await d.getByRole("button", { name: "Texto" }).click(); await d.getByRole("button", { name: /Copiado/ }).waitFor();
   assert.match(await p.evaluate(() => navigator.clipboard.readText()), /\*Jogos\*/);
   const [file] = await Promise.all([p.waitForEvent("download"), d.getByRole("button", { name: "Documento" }).click()]); assert.equal(file.suggestedFilename(), "lista-jogos.pdf");
 });

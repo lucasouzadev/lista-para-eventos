@@ -70,11 +70,35 @@ test("o … fica no cabeçalho, a barra tem três botões e mostra qual está ac
     if (name === "Filtrar") await shot("p-0-acionado");
     await page.keyboard.press("Escape"); await gone(page.locator(".menu")); await gone();
     await page.locator(`.dock [aria-label="${name}"][aria-expanded=false]`).waitFor(); // o "close" do navegador chega depois
+    await page.waitForTimeout(250); // a cor volta com uma transição curta
     assert.equal(await fill(name), idle, `${name}: volta ao normal`);
   }
   assert.equal(await page.locator(".dock .sorted").count(), 0);
   await button("Filtrar").click(); await button("Recentes").click(); assert.equal(await page.locator(".dock .sorted").count(), 1, "ponto avisa que há filtro");
   await button("Filtrar").click(); await button("Mais antigos").click(); assert.equal(await page.locator(".dock .sorted").count(), 0);
+});
+
+test("todo botão reage ao toque", async () => {
+  const pressed = async (target: ReturnType<typeof button>, what: string) => {
+    const box = (await target.boundingBox())!; await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down(); await page.waitForTimeout(250);
+    assert.notEqual(await target.evaluate(e => getComputedStyle(e).transform), "none", `${what}: afunda`);
+    await page.mouse.move(2, 300); await page.mouse.up(); await page.waitForTimeout(200);
+  };
+  for (const name of ["Menu", "Filtrar", "Compartilhar", "Adicionar à lista"]) await pressed(button(name), name);
+  await button("Compartilhar").click(); await pressed(button(/Copiar link/), "cartão de compartilhar"); await button("Fechar").click(); await gone();
+});
+
+test("o resultado aparece no próprio botão, sem frase embaixo", async () => {
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: new URL(BASE).origin });
+  await button("Compartilhar").click(); const dialog = page.getByRole("dialog");
+  await button(/Copiar link/).click(); await button(/Copiado/).waitFor(); await shot("p-0b-copiado");
+  assert.equal(await dialog.locator(".note").textContent(), "");
+  await button(/Copiar link/).waitFor({ timeout: 4000 }); await button("Fechar").click(); await gone();
+
+  await add("Juice", "Guaraná"); await page.locator(".dock [data-ok]").waitFor(); await shot("p-0c-item-colocado");
+  assert.equal(await page.locator(".toast").count(), 0);
+  await page.locator(".dock [data-ok]").waitFor({ state: "detached", timeout: 4000 });
+  await button(/^Editar Guaraná/).click(); await button("Tirar da lista").click(); await button("Toque de novo para tirar").click(); await gone();
 });
 
 test("menu e filtro fecham com Esc, toque fora e ao escolher, e cabem em 320px", async () => {

@@ -8,7 +8,11 @@ html { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; overscroll-behavior: none; }
 input { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
 a, img { -webkit-user-drag: none; }
-a:active, button:active:enabled { opacity: .7; }
+/* Todo toque responde: o botão afunda e clareia; os cheios (claros) escurecem. */
+a, button, label.button { transition: transform .1s ease-out, filter .1s ease-out, background-color .1s ease-out; }
+a:active, label.button:active, summary:active, button:active:enabled:not(.backdrop) { transform: scale(.94); filter: brightness(1.35); }
+.icon:active, .link:active, .entry:active, .address:active, .menu a:active, .menu button:active, .round:active, .pill > button:active, .pill > .pop > button[aria-label]:active { background-color: rgb(255 255 255 / .14); }
+.button:not(.quiet):active:enabled, .dock button[aria-expanded=true]:active:not(.backdrop) { filter: brightness(.8); }
 button { cursor: pointer; background: none; border: 0; padding: 0; touch-action: manipulation; }
 button:disabled { cursor: default; opacity: .55; }
 /* Contorno só para quem navega pelo teclado, e sem a cor de destaque. */
@@ -27,8 +31,7 @@ h2 { font-size: 1.375rem; letter-spacing: -.04em; line-height: 1.2; }
 .error { color: var(--danger); }
 .note { color: var(--ember); }
 
-.button { display: flex; align-items: center; justify-content: center; min-height: 3.25rem; padding: .5rem 1.25rem; border-radius: var(--r); background: var(--ink); color: var(--bg); font-weight: 650; text-decoration: none; text-align: center; transition: transform .12s ease-out; }
-.button:active { transform: scale(.98); }
+.button { display: flex; align-items: center; justify-content: center; min-height: 3.25rem; padding: .5rem 1.25rem; border-radius: var(--r); background: var(--ink); color: var(--bg); font-weight: 650; text-decoration: none; text-align: center; }
 .button.quiet { background: none; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--line); }
 .link { display: inline-flex; align-items: center; gap: .375rem; min-height: 2.75rem; text-decoration: underline; text-underline-offset: .2em; color: var(--ink); }
 .danger { color: var(--danger); }
@@ -95,8 +98,6 @@ legend { font-weight: 550; margin-bottom: .375rem; }
 .dock button[aria-expanded=true]:not(.backdrop) { background: var(--ink); color: var(--bg); }
 .pill > .pop > button.sorted { position: relative; }
 .sorted::after { content: ""; position: absolute; top: .75rem; right: .875rem; width: .5rem; height: .5rem; border-radius: 50%; background: var(--ember); }
-.toast { position: fixed; z-index: 1; left: 1rem; right: 1rem; bottom: calc(5.25rem + env(safe-area-inset-bottom)); max-width: 30rem; margin: 0 auto; text-align: center; color: var(--ember); pointer-events: none; }
-.toast:not(:empty) { padding: .625rem .875rem; border-radius: var(--r); background: var(--surface); }
 summary { display: flex; align-items: center; min-height: 2.75rem; cursor: pointer; color: var(--muted); text-decoration: underline; text-underline-offset: .2em; list-style: none; }
 summary::-webkit-details-marker { display: none; }
 .cover-picker { display: flex; flex-direction: column; align-items: flex-start; gap: .25rem; }
@@ -124,4 +125,7 @@ dialog::backdrop { background: rgb(0 0 0 / .65); }
 .options span { color: var(--muted); overflow-wrap: anywhere; }
 @media (min-width: 40rem) { dialog { margin: auto; border-radius: 16px; } .hero { margin-top: 1rem; border-radius: 1.25rem; overflow: visible; } .hero[data-cover] .cover, .hero[data-cover]::after { border-radius: 1.25rem 1.25rem 0 0; } }
 @media (prefers-reduced-motion: no-preference) { dialog[open] { animation: up .22s cubic-bezier(.2, .8, .2, 1); } @keyframes up { from { transform: translateY(1.5rem); opacity: 0; } } }
-@media (prefers-reduced-motion: reduce) { .button { transition: none; } }
+@media (prefers-reduced-motion: reduce) { a, button, label.button { transition: none; } }
+.options button[data-done] { background: var(--ink); color: var(--bg); }
+.options button[data-done] span { color: inherit; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

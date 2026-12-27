@@ -8,6 +8,9 @@ export function AppFeel() {
     const block = (e: Event) => { if (!(e.target instanceof HTMLInputElement)) e.preventDefault(); };
     const events = ["contextmenu", "dragstart"];
     events.forEach(n => document.addEventListener(n, block));
+    // O Safari do iPhone só mostra o estado "apertado" se alguém ouvir o toque.
+    const touch = () => {};
+    document.addEventListener("touchstart", touch, { passive: true });
     // O iPhone não encolhe a página quando o teclado abre; só a "janela visível" muda.
     const view = window.visualViewport;
     const keyboard = () => {
@@ -20,6 +23,7 @@ export function AppFeel() {
     view?.addEventListener("scroll", keyboard);
     return () => {
       events.forEach(n => document.removeEventListener(n, block));
+      document.removeEventListener("touchstart", touch);
       view?.removeEventListener("resize", keyboard);
       view?.removeEventListener("scroll", keyboard);
     };

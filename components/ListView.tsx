@@ -45,10 +45,10 @@ export function ListView({ initial }: { initial: List }) {
     return () => { clearInterval(timer); document.removeEventListener("visibilitychange", tick); };
   }, [initial, refresh]);
 
-  // O aviso some sozinho: a mudança já aparece na lista.
+  // O ✓ no botão + dura um instante; o texto fica só para o leitor de tela.
   useEffect(() => {
     if (!done) return;
-    const timer = setTimeout(() => setDone(""), 4000);
+    const timer = setTimeout(() => setDone(""), 1600);
     return () => clearTimeout(timer);
   }, [done]);
 
@@ -119,7 +119,7 @@ export function ListView({ initial }: { initial: List }) {
         </ul>
       </section>
 
-      <p role="status" className="toast">{done}</p>
+      <p role="status" className="sr">{done}</p>
       <div className="dock">
         <div className="pill">
           <Popover label="Filtrar" panel="above" className={order === "old" ? undefined : "sorted"} trigger={<SlidersVertical aria-hidden />}>
@@ -131,7 +131,7 @@ export function ListView({ initial }: { initial: List }) {
           </Popover>
           <button type="button" aria-label="Compartilhar" aria-expanded={open === "share"} onClick={() => setOpen("share")}><Share aria-hidden /></button>
         </div>
-        <button type="button" className="round" aria-label="Adicionar à lista" aria-expanded={open === "add"} onClick={() => { setDone(""); setOpen("add"); }}><Plus aria-hidden /></button>
+        <button type="button" className="round" aria-label="Adicionar à lista" aria-expanded={open === "add"} data-ok={done ? "" : undefined} onClick={() => { setDone(""); setOpen("add"); }}>{done ? <Check aria-hidden /> : <Plus aria-hidden />}</button>
       </div>
 
       {open === "add" && (
