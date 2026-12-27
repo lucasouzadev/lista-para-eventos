@@ -68,3 +68,14 @@ export function joinNames(people: string[]) {
 
 /** "Ana (2 carvões)" quando a pessoa escreveu diferente do nome do grupo. */
 export const entryLabel = (g: Group, e: Item) => (plain(e.name) === plain(g.name) ? e.person : `${e.person} (${e.name})`);
+
+export type Order = "old" | "new" | "az";
+
+/** `ids` é a ordem de entrada na lista (a mais antiga primeiro). */
+export function sortGroups(groups: Group[], order: Order, ids: string[]) {
+  const at = new Map(ids.map((id, i) => [id, i]));
+  const latest = (g: Group) => Math.max(...g.entries.map(e => at.get(e.id) ?? 0));
+  if (order === "az") return [...groups].sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+  if (order === "new") return [...groups].sort((a, b) => latest(b) - latest(a));
+  return groups;
+}

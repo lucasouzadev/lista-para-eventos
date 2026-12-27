@@ -1,27 +1,34 @@
 "use client";
+import { Check, ChevronDown, ExternalLink, House, ListPlus, MapPin, Pencil, Plus, Settings, Share, SlidersVertical } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ApiError, api, forget, remember } from "@/lib/client";
-import { entryLabel, groupItems, type Item } from "@/lib/items";
+import { ApiError, api, forget, remember, saveOrder, savedOrder } from "@/lib/client";
+import { entryLabel, groupItems, sortGroups, type Group, type Item, type Order } from "@/lib/items";
 import type { List } from "@/lib/store";
 import { mapsLinks, totalLabel } from "@/lib/text";
-import { AddForm } from "./AddForm";
+import { ConfirmButton } from "./ConfirmButton";
+import { CoverPicker } from "./CoverPicker";
 import { Dialog } from "./Dialog";
-import { ListMenu } from "./ListMenu";
+import { ItemForm } from "./ItemForm";
 import { ListForm } from "./ListForm";
+import { Popover } from "./Popover";
 import { ShareSheet } from "./ShareSheet";
 
 const EVERY = 5000;
+const ORDERS: [Order, string][] = [["old", "Mais antigos"], ["new", "Recentes"], ["az", "A–Z"]];
+type Open = "add" | "maps" | "share" | "new" | "edit" | { item: Item } | null;
 
 export function ListView({ initial }: { initial: List }) {
   const router = useRouter();
   const [list, setList] = useState(initial);
-  const [open, setOpen] = useState<"add" | "maps" | "share" | "new" | "edit" | null>(null);
+  const [open, setOpen] = useState<Open>(null);
+  const [order, setOrder] = useState<Order>("old");
   const [done, setDone] = useState("");
   const [error, setError] = useState("");
-  const groups = useMemo(() => groupItems(list.items, list.kind), [list]);
+  const groups = useMemo(() => sortGroups(groupItems(list.items, list.kind), order, list.items.map(i => i.id)), [list, order]);
   const names = list.kind === "names", total = list.items.length, full = total >= (list.limit ?? 300);
+  const close = () => setOpen(null);
 
   const refresh = useCallback(async () => {
     try { setList(await api<List>("GET", `/${initial.id}`)); setError(""); }
@@ -29,6 +36,7 @@ export function ListView({ initial }: { initial: List }) {
   }, [initial.id]);
 
   useEffect(() => {
+    setOrder(savedOrder());
     remember({ id: initial.id, title: initial.title }, initial.lists.map(l => l.id));
     refresh();
     const tick = () => { if (!document.hidden) refresh(); };
@@ -37,42 +45,46 @@ export function ListView({ initial }: { initial: List }) {
     return () => { clearInterval(timer); document.removeEventListener("visibilitychange", tick); };
   }, [initial, refresh]);
 
-  // O aviso some sozinho: o item novo já está na lista.
+  // O aviso some sozinho: a mudança já aparece na lista.
   useEffect(() => {
     if (!done) return;
     const timer = setTimeout(() => setDone(""), 4000);
     return () => clearTimeout(timer);
   }, [done]);
 
-  async function remove(item: Item) {
-    if (!confirm(`Tirar "${item.name}"${item.person ? ` de ${item.person}` : ""} da lista?`)) return;
-    try { await api("DELETE", `/${list.id}/items/${item.id}`); await refresh(); } catch (e) { setError((e as Error).message); }
-  }
+  const finish = (message: string) => { close(); setDone(message); };
   async function removeList() {
-    if (!confirm(`Apagar a lista "${list.title}" e tudo que está nela? Não dá para desfazer.`)) return;
     try {
       await api("DELETE", `/${list.id}`);
       forget([list.id]);
       const next = list.lists.find(l => l.id !== list.id);
       router.replace(next ? `/l/${next.id}` : "/");
-    } catch (e) { setOpen(null); setError((e as Error).message); }
+    } catch (e) { close(); setError((e as Error).message); }
   }
-  const cross = (item: Item) => (item.mine || list.owner) && (
-    <button type="button" className="icon" aria-label={`Tirar ${item.name}${item.person ? ` de ${item.person}` : ""}`} onClick={() => remove(item)}>×</button>
-  );
 
   const link = (e: Item) => e.link && (
-    <a className="out" href={e.link} target="_blank" rel="noopener noreferrer nofollow" aria-label={`Abrir link${e.person ? ` de ${e.person}` : ` de ${e.name}`}`}>abrir link ↗</a>
+    <a className="out" href={e.link} target="_blank" rel="noopener noreferrer nofollow" aria-label={`Abrir link de ${e.person || e.name}`}>abrir link <ExternalLink size={16} aria-hidden /></a>
   );
+  // Quem pode mudar toca na linha; para os outros ela é só texto.
+  const row = (e: Item, children: React.ReactNode) => e.mine || list.owner
+    ? <button type="button" className="entry" aria-label={`Editar ${e.name}${e.person ? ` de ${e.person}` : ""}`} onClick={() => setOpen({ item: e })}><span>{children}</span><Pencil size={16} aria-hidden /></button>
+    : <div className="entry"><span>{children}</span></div>;
+  const who = (g: Group, e: Item) => <span className="who">{entryLabel(g, e)}{e.mine && <small>{" · você"}</small>}</span>;
 
   return (
     <main className="page list">
-      <header className="top">
-        <h1>{list.title}</h1>
-        <ListMenu list={list} onPick={setOpen} />
+      <header className="hero" data-cover={list.cover ? "" : undefined}>
+        {list.cover && <img className="cover" src={`/api/lists/${list.id}/cover?v=${list.cover}`} alt="" />}
+        <h1>
+          {list.lists.length > 1 ? (
+            <Popover panel="below" className="switch" trigger={<>{list.title}<ChevronDown aria-hidden /></>}>
+              {done => list.lists.map(l => <Link key={l.id} href={`/l/${l.id}`} aria-current={l.id === list.id ? "page" : undefined} onClick={done}>{l.title} <small>{l.count}</small></Link>)}
+            </Popover>
+          ) : list.title}
+        </h1>
+        {list.description && <p className="description">{list.description}</p>}
+        {list.address && <button type="button" className="address" onClick={() => setOpen("maps")}><MapPin size={18} aria-hidden /><span>{list.address}</span></button>}
       </header>
-      {list.description && <p className="description">{list.description}</p>}
-      {list.address && <button type="button" className="address" onClick={() => setOpen("maps")}>{list.address}</button>}
       {error && <p role="alert" className="error">{error}</p>}
 
       <section aria-label="Na lista">
@@ -80,10 +92,16 @@ export function ListView({ initial }: { initial: List }) {
         <ul className="items">
           {groups.map(g => (
             <li key={g.key}>
-              <div className="name"><b>{g.name}</b>{g.count > 1 && <span className="count">{g.count}x</span>}{names && g.count === 1 && cross(g.entries[0])}</div>
-              {names && g.count === 1 && link(g.entries[0])}
-              {(!names || g.count > 1) && (
-                <ul>{g.entries.map(e => <li key={e.id}><span>{names ? e.name : entryLabel(g, e)}{e.mine && !names && <small>{" · você"}</small>}{link(e)}</span>{cross(e)}</li>)}</ul>
+              {g.count === 1 ? (
+                <>
+                  {row(g.entries[0], <><b>{g.name}</b>{!names && who(g, g.entries[0])}</>)}
+                  {link(g.entries[0])}
+                </>
+              ) : (
+                <>
+                  <div className="name"><b>{g.name}</b><span className="count">{g.count}x</span></div>
+                  <ul>{g.entries.map(e => <li key={e.id}>{row(e, names ? <span className="who">{e.name}</span> : who(g, e))}{link(e)}</li>)}</ul>
+                </>
               )}
             </li>
           ))}
@@ -91,18 +109,44 @@ export function ListView({ initial }: { initial: List }) {
       </section>
 
       <p role="status" className="toast">{done}</p>
-      <button type="button" className="fab" aria-label="Adicionar à lista" onClick={() => { setDone(""); setOpen("add"); }}>+</button>
+      <div className="dock">
+        <Popover label="Menu" panel="above start" className="round" trigger={<Settings aria-hidden />}>
+          {done => (
+            <>
+              <Link href="/" onClick={done}><House size={20} aria-hidden />Início</Link>
+              {list.owner && <button type="button" onClick={() => { done(); setOpen("new"); }}><ListPlus size={20} aria-hidden />Nova lista</button>}
+              {list.owner && <button type="button" onClick={() => { done(); setOpen("edit"); }}><Pencil size={20} aria-hidden />Editar lista</button>}
+            </>
+          )}
+        </Popover>
+        <div className="pill">
+          <Popover label="Filtrar" panel="above" trigger={<SlidersVertical aria-hidden />}>
+            {done => ORDERS.map(([value, text]) => (
+              <button key={value} type="button" aria-pressed={order === value} onClick={() => { setOrder(value); saveOrder(value); done(); }}>
+                {text}{order === value && <Check size={18} aria-hidden />}
+              </button>
+            ))}
+          </Popover>
+          <button type="button" aria-label="Compartilhar" onClick={() => setOpen("share")}><Share aria-hidden /></button>
+        </div>
+        <button type="button" className="round" aria-label="Adicionar à lista" onClick={() => { setDone(""); setOpen("add"); }}><Plus aria-hidden /></button>
+      </div>
 
       {open === "add" && (
-        <Dialog title={names ? "colocar nome" : "novo item"} onClose={() => setOpen(null)}>
+        <Dialog title={names ? "colocar nome" : "novo item"} onClose={close}>
           {list.limit && <p className="muted">{totalLabel(groups, list)}</p>}
           {full
             ? <p className="taken"><b>A lista está cheia.</b> Se alguém sair, abre uma vaga aqui.</p>
-            : <AddForm list={list} groups={groups} refresh={refresh} onAdded={name => { setOpen(null); setDone(`${name} entrou na lista.`); }} />}
+            : <ItemForm list={list} groups={groups} refresh={refresh} onDone={finish} />}
+        </Dialog>
+      )}
+      {typeof open === "object" && open && (
+        <Dialog title={names ? "editar nome" : "editar item"} onClose={close}>
+          <ItemForm list={list} groups={groups} item={open.item} refresh={refresh} onDone={finish} />
         </Dialog>
       )}
       {open === "maps" && (
-        <Dialog title="como chegar" onClose={() => setOpen(null)}>
+        <Dialog title="como chegar" onClose={close}>
           <p>{list.address}</p>
           <div className="row">
             {Object.entries(mapsLinks(list.address)).map(([app, href]) => (
@@ -111,10 +155,10 @@ export function ListView({ initial }: { initial: List }) {
           </div>
         </Dialog>
       )}
-      {open === "share" && <ShareSheet list={list} groups={groups} onClose={() => setOpen(null)} />}
+      {open === "share" && <ShareSheet list={list} groups={groups} onClose={close} />}
       {open === "new" && (
-        <Dialog title="nova lista" onClose={() => setOpen(null)}>
-          <p className="muted">Ela aparece no mesmo link, ao lado das outras.</p>
+        <Dialog title="nova lista" onClose={close}>
+          <p className="muted">Ela aparece no mesmo link, tocando no nome da lista.</p>
           <ListForm action="Criar lista" address={list.address} placeholder="Jogos, convidados…" onSave={async f => {
             const { id } = await api<{ id: string }>("POST", "", { ...f, sibling: list.id });
             router.push(`/l/${id}`);
@@ -122,9 +166,10 @@ export function ListView({ initial }: { initial: List }) {
         </Dialog>
       )}
       {open === "edit" && (
-        <Dialog title="editar lista" onClose={() => setOpen(null)}>
-          <ListForm initial={list} action="Salvar" placeholder="" onSave={async f => { await api("PATCH", `/${list.id}`, f); await refresh(); setOpen(null); }} />
-          <button type="button" className="link danger" onClick={removeList}>Apagar esta lista</button>
+        <Dialog title="editar lista" onClose={close}>
+          <CoverPicker id={list.id} has={!!list.cover} refresh={refresh} />
+          <ListForm initial={list} action="Salvar" placeholder="" onSave={async f => { await api("PATCH", `/${list.id}`, f); await refresh(); close(); }} />
+          <ConfirmButton label="Apagar esta lista" again="Toque de novo: apaga tudo" onConfirm={removeList} />
         </Dialog>
       )}
     </main>

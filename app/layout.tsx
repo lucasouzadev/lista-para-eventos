@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   description: "Crie uma lista, mande o link e cada um coloca o que vai levar.",
   openGraph: { locale: "pt_BR", siteName: "lista", type: "website" },
 };
-export const viewport: Viewport = { themeColor: "#1e1d1b", colorScheme: "dark" };
+export const viewport: Viewport = { themeColor: "#1e1d1b", colorScheme: "dark", viewportFit: "cover", interactiveWidget: "resizes-content" };
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return <html lang="pt-BR"><body>{children}<AppFeel /></body></html>;

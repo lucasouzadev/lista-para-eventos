@@ -1,7 +1,7 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { db, createList, updateList, deleteList, getList, addItem, removeItem, type Fields } from "../lib/store.ts";
+import { db, createList, updateList, deleteList, getList, addItem, removeItem, updateItem, setCover, getCover, removeCover, type Fields } from "../lib/store.ts";
 
 before(async () => { await db().query(readFileSync("schema.sql", "utf8")); });
 after(() => db().end());
@@ -96,4 +96,27 @@ test("o link do item é guardado e banco antigo ganha a coluna", async () => {
   await addItem(id, ana, "Ana", "Uno", false, "https://loja.com/uno");
   await addItem(id, joao, "João", "Gelo", false);
   assert.deepEqual((await getList(id, ana))!.items.map(i => i.link), ["https://loja.com/uno", ""]);
+});
+test("editar item: autor ou criador, com aviso de repetido e sem brigar consigo mesmo", async () => {
+  const id = (await createList(f("Editar"), dono))!;
+  await addItem(id, ana, "Ana", "Gelo", false); await addItem(id, joao, "João", "Sal", false);
+  const [gelo, sal] = (await getList(id, dono))!.items;
+  assert.equal((await updateItem(id, gelo.id, joao, "João", "Carvão", "", false)).status, "forbidden");
+  assert.equal((await updateItem(id, gelo.id, ana, "Ana", "2 gelos", "", false)).status, "saved");
+  assert.equal((await updateItem(id, sal.id, joao, "João", "gelo", "", false)).status, "duplicate");
+  assert.equal((await updateItem(id, sal.id, joao, "João", "gelo", "", true)).status, "saved");
+  assert.equal((await updateItem(id, sal.id, dono, "Juca", "Pão", "https://x.y/", false)).status, "saved");
+  const after = (await getList(id, ana))!.items;
+  assert.deepEqual(after.map(i => [i.person, i.name, i.link]), [["Ana", "2 gelos", ""], ["Juca", "Pão", "https://x.y/"]]);
+  assert.deepEqual(after.map(i => i.mine), [true, false], "editar não muda o dono do item");
+});
+test("capa: só o criador coloca e tira; some junto com a lista", async () => {
+  const id = (await createList(f("Capa"), dono))!, jpg = Buffer.from([0xff, 0xd8, 0xff, 1]);
+  assert.equal((await getList(id, ana))!.cover, null);
+  assert.equal(await setCover(id, jpg, ana), false);
+  assert.equal(await setCover(id, jpg, dono), true);
+  assert.ok((await getList(id, ana))!.cover); assert.deepEqual(await getCover(id), jpg);
+  assert.equal(await removeCover(id, ana), false);
+  assert.equal(await removeCover(id, dono), true); assert.equal(await getCover(id), null);
+  await setCover(id, jpg, dono); await deleteList(id, dono); assert.equal(await getCover(id), null);
 });

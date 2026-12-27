@@ -1,4 +1,5 @@
 "use client";
+import { Copy, FileText, Image as ImageIcon, MessageSquareText } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Group } from "@/lib/items";
 import type { List } from "@/lib/store";
@@ -40,10 +41,10 @@ export function ShareSheet({ list, groups, onClose }: { list: List; groups: Grou
   return (
     <Dialog title="compartilhar" onClose={onClose}>
       <div className="options">
-        <button type="button" onClick={() => send({ text }, () => copy(text, "Texto copiado. É só colar no WhatsApp."))}><b>Texto</b><span>a lista e o link na mensagem</span></button>
-        <button type="button" disabled={!files.image} onClick={() => sendFile(files.image)}><b>Imagem</b><span>{files.image ? "para ver direto na conversa" : "preparando…"}</span></button>
-        <button type="button" disabled={!files.pdf} onClick={() => sendFile(files.pdf)}><b>Documento</b><span>{files.pdf ? "PDF, bom para imprimir" : "preparando…"}</span></button>
-        <button type="button" onClick={() => copy(url, "Link copiado.")}><b>Copiar link</b><span>{url.replace(/^https?:\/\//, "")}</span></button>
+        <button type="button" onClick={() => send({ text }, () => copy(text, "Texto copiado. É só colar no WhatsApp."))}><b><MessageSquareText size={18} aria-hidden />Texto</b><span>a lista e o link na mensagem</span></button>
+        <button type="button" disabled={!files.image} onClick={() => sendFile(files.image)}><b><ImageIcon size={18} aria-hidden />Imagem</b><span>{files.image ? "para ver direto na conversa" : "preparando…"}</span></button>
+        <button type="button" disabled={!files.pdf} onClick={() => sendFile(files.pdf)}><b><FileText size={18} aria-hidden />Documento</b><span>{files.pdf ? "PDF, bom para imprimir" : "preparando…"}</span></button>
+        <button type="button" onClick={() => copy(url, "Link copiado.")}><b><Copy size={18} aria-hidden />Copiar link</b><span>{url.replace(/^https?:\/\//, "")}</span></button>
       </div>
       <p role="status" className="note">{note}</p>
     </Dialog>

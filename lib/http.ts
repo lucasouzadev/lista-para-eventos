@@ -1,3 +1,4 @@
+import { cleanLink, type Kind } from "./items.ts";
 import type { Fields } from "./store.ts";
 
 export class BadRequest extends Error {}
@@ -24,6 +25,17 @@ export function fields(b: Record<string, unknown>): Fields {
     address: text(b.address, 200),
     limit,
     kind: b.kind === "names" ? "names" : "items",
+  };
+}
+
+export function entry(b: Record<string, unknown>, kind: Kind) {
+  const names = kind === "names";
+  const link = cleanLink(text(b.link, 500));
+  if (link === null) throw new BadRequest("Esse link não parece um site. Confira ou deixe em branco.");
+  return {
+    person: names ? "" : text(b.person, 40, "Escreva o seu nome."),
+    name: text(b.name, 80, names ? "Escreva o nome." : "Escreva o item."),
+    link,
   };
 }
 

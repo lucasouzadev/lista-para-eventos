@@ -41,9 +41,9 @@ test("criação limpa: só o nome à vista", async () => {
   await button("Criar lista").click(); await page.waitForURL(/\/l\/.{12}$/); await page.getByRole("heading", { name: "Churrasco" }).waitFor();
 });
 
-test("a tela mostra o conteúdo; o resto fica no menu, no + e nas folhas", async () => {
+test("a tela mostra o conteúdo; o resto fica na barra e nas folhas", async () => {
   await page.locator("main button:visible").first().waitFor();
-  assert.deepEqual(await page.locator("main button:visible").evaluateAll(b => b.map(e => e.getAttribute("aria-label") ?? e.textContent)), ["Menu", ADDRESS, "Adicionar à lista"]);
+  assert.deepEqual(await page.locator("main button:visible").evaluateAll(b => b.map(e => e.getAttribute("aria-label") ?? e.textContent)), [ADDRESS, "Menu", "Filtrar", "Compartilhar", "Adicionar à lista"]);
   assert.equal(await page.locator("input:visible, nav:visible").count(), 0);
   await friendly("lista"); await shot("ux-1-lista");
 

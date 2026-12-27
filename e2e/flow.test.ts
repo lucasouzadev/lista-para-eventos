@@ -30,6 +30,9 @@ async function phone(width = 390) {
 const shot = async (p: Page, n: string) => { if (SHOTS) await p.screenshot({ path: `${SHOTS}/${n}.png` }); };
 const open = (p: Page) => p.getByRole("button", { name: "Adicionar à lista" }).click();
 const close = (p: Page) => p.getByRole("button", { name: "Fechar" }).click();
+const goList = async (p: Page, name: RegExp) => { await p.locator("h1 button").click(); await p.getByRole("link", { name }).click(); };
+const share = (p: Page) => p.getByRole("button", { name: "Compartilhar", exact: true }).click();
+const editable = (p: Page) => p.getByRole("button", { name: /^Editar (?!lista)/ });
 const menu = async (p: Page, name: string | RegExp) => {
   await p.getByRole("button", { name: "Menu" }).click();
   await p.getByRole("button", { name }).or(p.getByRole("link", { name })).click();
@@ -55,7 +58,7 @@ test("do churrasco vazio até o share, com três celulares", async () => {
 
   await ana.goto(url); await add(ana, "Ana", "2 carvoes");
   await ana.getByText("Carvão já está na lista.").waitFor(); await ana.getByText("João vai levar.").waitFor(); await shot(ana, "3-duplicado");
-  assert.equal(await ana.getByRole("button", { name: /^Tirar/ }).count(), 0, "Ana não pode tirar o item do João");
+  assert.equal(await ana.getByRole("button", { name: /^Editar .* de João/ }).count(), 0, "Ana não pode mexer no item do João");
   await close(ana); await ana.getByRole("button", { name: "Menu" }).click();
   assert.equal(await ana.getByRole("button", { name: "Editar lista" }).count(), 0); await ana.keyboard.press("Escape");
   assert.equal(await ana.getByRole("link", { name: "Abrir link de João" }).getAttribute("href"), "https://loja.com/carvao");
@@ -63,22 +66,22 @@ test("do churrasco vazio até o share, com três celulares", async () => {
   await ana.getByRole("button", { name: "Levar também" }).click(); await ana.getByText("2x").waitFor();
   await add(ana, "Ana", "Pão de alho"); await send(ana); await ana.getByText("Pão de alho entrou").waitFor();
   await dono.getByText("Pão de alho", { exact: true }).waitFor({ timeout: 9000 }); // chegou sozinho no outro celular
-  assert.equal(await dono.getByRole("button", { name: /^Tirar/ }).count(), 3, "quem criou pode tirar qualquer um");
+  assert.equal(await editable(dono).count(), 3, "quem criou pode tirar qualquer um");
 
   await menu(dono, "Nova lista"); await shot(dono, "4-nova-lista");
   const d = dono.getByRole("dialog"); await d.getByLabel("Nome da lista").fill("Convidados"); await more(dono); await d.getByLabel("Só o nome").check(); await d.getByLabel(/Limite/).fill("2");
   await d.getByRole("button", { name: "Criar lista" }).click(); await dono.getByRole("heading", { name: "Convidados" }).waitFor();
-  await rui.goto(url); await menu(rui, /Convidados/); await rui.getByRole("heading", { name: "Convidados" }).waitFor();
+  await rui.goto(url); await goList(rui, /Convidados/); await rui.getByRole("heading", { name: "Convidados" }).waitFor();
   await add(rui, null, "Rui"); await send(rui); await rui.getByText("Rui entrou").waitFor();
   await add(rui, null, "Marcos"); await send(rui); await rui.getByText("Marcos entrou").waitFor();
   await open(rui); await rui.getByText("A lista está cheia.").waitFor(); await shot(rui, "5-nomes-cheia-320"); await close(rui);
-  await rui.getByRole("button", { name: "Tirar Marcos" }).click(); await rui.getByText("Marcos", { exact: true }).waitFor({ state: "detached" });
+  await rui.getByRole("button", { name: "Editar Marcos" }).click(); await rui.getByRole("button", { name: "Tirar da lista" }).click(); await rui.getByRole("button", { name: "Toque de novo para tirar" }).click(); await rui.getByText("Marcos", { exact: true }).waitFor({ state: "detached" });
 
   await dono.goto(url); await menu(dono, "Editar lista");
   await dono.getByRole("dialog").getByLabel("Nome da lista").fill("Churrasco do Juice"); await dono.getByRole("button", { name: "Salvar" }).click();
   await dono.getByRole("heading", { name: "Churrasco do Juice" }).waitFor(); await shot(dono, "6-lista");
   for (const [name, type] of [["Texto", undefined], ["Imagem", "image/png"], ["Documento", "application/pdf"]] as const) {
-    await menu(dono, "Compartilhar");
+    await share(dono);
     const b = dono.getByRole("dialog").getByRole("button", { name }); await b.and(dono.locator(":enabled")).waitFor(); if (name === "Texto") { await dono.waitForTimeout(700); await shot(dono, "7-compartilhar"); }
     await b.click(); await dono.getByRole("dialog").waitFor({ state: "detached" });
     const s = await dono.evaluate(() => (window as any).shared.at(-1));
@@ -94,15 +97,15 @@ test("do churrasco vazio até o share, com três celulares", async () => {
   const png = Buffer.from(await img.arrayBuffer()); assert.ok(png.length < 300_000); if (SHOTS) writeFileSync(`${SHOTS}/8-previa-link.png`, png);
 
   for (const p of [dono, ana, rui]) assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "nada vaza para o lado");
-  await menu(dono, /Convidados/); await dono.getByRole("heading", { name: "Convidados" }).waitFor();
-  await menu(dono, "Editar lista"); await dono.getByRole("button", { name: "Apagar esta lista" }).click();
-  await dono.waitForURL(url); await dono.getByRole("button", { name: "Menu" }).click(); assert.equal(await dono.getByRole("link", { name: /Convidados/ }).count(), 0);
+  await goList(dono, /Convidados/); await dono.getByRole("heading", { name: "Convidados" }).waitFor();
+  await menu(dono, "Editar lista"); await dono.getByRole("button", { name: "Apagar esta lista" }).click(); await dono.getByRole("button", { name: "Toque de novo: apaga tudo" }).click();
+  await dono.waitForURL(url); assert.equal(await dono.locator("h1 button").count(), 0, "sobrou uma lista só: o título deixa de ser seletor");
 });
 test("sem share no navegador, copia o texto e baixa o arquivo", async () => {
   const p = await phone(); await p.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: new URL(BASE).origin });
   await p.addInitScript(() => Object.defineProperty(navigator, "share", { value: undefined }));
   await p.goto(BASE); await p.getByLabel("Nome da lista").fill("Jogos"); await p.getByRole("button", { name: "Criar lista" }).click(); await p.waitForURL(/\/l\//);
-  await menu(p, "Compartilhar"); const d = p.getByRole("dialog");
+  await share(p); const d = p.getByRole("dialog");
   await d.getByRole("button", { name: "Texto" }).click(); await d.getByText("Texto copiado").waitFor();
   assert.match(await p.evaluate(() => navigator.clipboard.readText()), /\*Jogos\*/);
   const [file] = await Promise.all([p.waitForEvent("download"), d.getByRole("button", { name: "Documento" }).click()]); assert.equal(file.suggestedFilename(), "lista-jogos.pdf");

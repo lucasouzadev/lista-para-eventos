@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { itemKey, groupItems, joinNames, cleanLink } from "../lib/items.ts";
+import { itemKey, groupItems, joinNames, cleanLink, sortGroups, type Order } from "../lib/items.ts";
 import { listText, fileName, totalLabel, mapsLinks } from "../lib/text.ts";
 
 const same = (...names: string[]) => {
@@ -72,4 +72,12 @@ test("links dos itens vão depois do link da lista, para a prévia continuar sen
   const t = listText("Churrasco", groupItems([{ ...it("João", "Carvão"), link: "https://loja.com/c" }]), "https://x.y/l/abc");
   assert.ok(t.indexOf("https://x.y/l/abc") < t.indexOf("https://loja.com/c"));
   assert.match(t, /Links:\nCarvão \(João\): https:\/\/loja\.com\/c/);
+});
+
+test("filtro: mais antigos, mais recentes e A–Z", () => {
+  const g = groupItems([it("a", "Gelo"), it("b", "Água"), it("c", "Carvão"), it("d", "gelo")]);
+  const names = (o: Order) => sortGroups(g, o, ["aGelo", "bÁgua", "cCarvão", "dgelo"]).map(x => x.name);
+  assert.deepEqual(names("old"), ["Gelo", "Água", "Carvão"]);
+  assert.deepEqual(names("new"), ["Gelo", "Carvão", "Água"]);
+  assert.deepEqual(names("az"), ["Água", "Carvão", "Gelo"]);
 });
