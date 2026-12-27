@@ -89,3 +89,11 @@ test("endereço é salvo na criação, editado pelo criador e o banco antigo gan
   await updateList(id, f("Churrasco", { address: "Rua B, 2" }), dono);
   assert.equal((await getList(id, ana))!.address, "Rua B, 2");
 });
+test("o link do item é guardado e banco antigo ganha a coluna", async () => {
+  await db().query("ALTER TABLE items DROP COLUMN IF EXISTS link");
+  await db().query(readFileSync("schema.sql", "utf8"));
+  const id = (await createList(f("Links"), dono))!;
+  await addItem(id, ana, "Ana", "Uno", false, "https://loja.com/uno");
+  await addItem(id, joao, "João", "Gelo", false);
+  assert.deepEqual((await getList(id, ana))!.items.map(i => i.link), ["https://loja.com/uno", ""]);
+});

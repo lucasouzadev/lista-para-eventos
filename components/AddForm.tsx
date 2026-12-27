@@ -4,15 +4,15 @@ import { ApiError, api, saveName, savedName } from "@/lib/client";
 import { itemKey, joinNames, type Group } from "@/lib/items";
 import type { List } from "@/lib/store";
 
-type Props = { list: List; groups: Group[]; refresh: () => Promise<void> };
+type Props = { list: List; groups: Group[]; refresh: () => Promise<void>; onAdded: (name: string) => void };
 
-export function AddForm({ list, groups, refresh }: Props) {
+export function AddForm({ list, groups, refresh, onAdded }: Props) {
   const names = list.kind === "names";
   const [person, setPerson] = useState("");
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [done, setDone] = useState("");
+  const [link, setLink] = useState("");
   const personRef = useRef<HTMLInputElement>(null), nameRef = useRef<HTMLInputElement>(null);
   useEffect(() => setPerson(savedName()), []);
 
@@ -23,16 +23,17 @@ export function AddForm({ list, groups, refresh }: Props) {
   async function add(force: boolean) {
     if (!names && !person.trim()) { setError("Escreva o seu nome."); return personRef.current?.focus(); }
     if (taken && !force) return;
-    setBusy(true); setError(""); setDone("");
+    setBusy(true); setError("");
     try {
-      await api("POST", `/${list.id}/items`, { person, name, force });
+      await api("POST", `/${list.id}/items`, { person, name, link, force });
       if (!names) saveName(person.trim());
-      setDone(`${name.trim()} entrou na lista.`); setName("");
-      nameRef.current?.focus();
+      await refresh();
+      onAdded(name.trim());
     } catch (e) {
       // Alguém colocou o mesmo item segundos antes: atualizar a lista já faz o aviso aparecer.
       if (!(e instanceof ApiError && e.reason === "duplicate")) setError((e as Error).message);
-    } finally { await refresh(); setBusy(false); }
+      await refresh();
+    } finally { setBusy(false); }
   }
 
   return (
@@ -43,8 +44,11 @@ export function AddForm({ list, groups, refresh }: Props) {
         </label>
       )}
       <label>{names ? "Nome" : "O que você vai levar"}
-        <input ref={nameRef} value={name} onChange={e => { setName(e.target.value); setError(""); setDone(""); }} required maxLength={80}
+        <input ref={nameRef} value={name} onChange={e => { setName(e.target.value); setError(""); }} required maxLength={80}
           placeholder={names ? "" : "Um item por vez"} autoComplete="off" aria-describedby="taken" />
+      </label>
+      <label>Link <span className="muted">(opcional)</span>
+        <input value={link} onChange={e => { setLink(e.target.value); setError(""); }} inputMode="url" maxLength={500} placeholder="Loja, jogo, mercado…" autoComplete="off" autoCapitalize="none" />
       </label>
       <div id="taken" role="status">
         {taken && (
@@ -57,7 +61,6 @@ export function AddForm({ list, groups, refresh }: Props) {
             </div>
           </div>
         )}
-        {done && !taken && <p className="note">{done}</p>}
       </div>
       {error && <p role="alert" className="error">{error}</p>}
       {!taken && <button className="button" disabled={busy}>{busy ? "Colocando…" : "Colocar na lista"}</button>}

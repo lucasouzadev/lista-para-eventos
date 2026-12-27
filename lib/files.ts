@@ -85,6 +85,12 @@ export async function makePdf(i: Input) {
     if (g.count > 1) { doc.setFont("helvetica", "bold").setFontSize(13).setTextColor(180, 80, 20); doc.text(`${g.count}x`, P + W, y, { align: "right" }); }
     put(g.name, 13, "bold", 25, W - 18);
     if (i.kind !== "names") put(people(g), 11, "normal", 90);
+    for (const e of g.entries.filter(e => e.link)) {
+      if (y > 280) { doc.addPage(); y = 24; }
+      doc.setFont("helvetica", "normal").setFontSize(11).setTextColor(180, 80, 20);
+      doc.textWithLink(clean(e.person ? `Abrir link de ${e.person}` : "Abrir link"), P, y, { url: e.link });
+      y += 5;
+    }
     y += 2;
   }
   if (y > 270) { doc.addPage(); y = 24; }

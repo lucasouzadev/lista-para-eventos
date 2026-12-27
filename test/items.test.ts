@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { itemKey, groupItems, joinNames } from "../lib/items.ts";
+import { itemKey, groupItems, joinNames, cleanLink } from "../lib/items.ts";
 import { listText, fileName, totalLabel, mapsLinks } from "../lib/text.ts";
 
 const same = (...names: string[]) => {
@@ -27,7 +27,7 @@ test("itens diferentes continuam diferentes", () => {
 });
 test("nome feito só de número ou emoji ainda gera chave", () => { assert.ok(itemKey("51")); assert.ok(itemKey("🍺")); differ("🍺", "🍷"); });
 
-const it = (person: string, name: string, id = person + name) => ({ id, person, name, mine: false });
+const it = (person: string, name: string, id = person + name) => ({ id, person, name, link: "", mine: false });
 test("agrupa repetidos, conta e mostra quem leva", () => {
   const g = groupItems([it("João", "Carvão"), it("Bia", "gelo"), it("Ana", "2 carvões")]);
   assert.deepEqual(g.map(x => [x.name, x.count, x.entries.map(e => e.person)]), [["Carvão", 2, ["João", "Ana"]], ["Gelo", 1, ["Bia"]]]);
@@ -60,4 +60,16 @@ test("texto leva o endereço, com o mapa depois do link da lista para a prévia 
   const t = listText("Churrasco", [], "https://x.y/l/abc", { address: "Rua A, 1" });
   assert.match(t, /^\*Churrasco\*\n📍 Rua A, 1\n/);
   assert.ok(t.endsWith(`https://x.y/l/abc\n\nComo chegar:\n${mapsLinks("Rua A, 1").google}`));
+});
+
+test("link: completa o https e recusa o que não for site", () => {
+  assert.equal(cleanLink(" mercado.com/carvao "), "https://mercado.com/carvao");
+  assert.equal(cleanLink("http://x.y/a?b=1"), "http://x.y/a?b=1");
+  assert.equal(cleanLink(""), "");
+  for (const bad of ["javascript:alert(1)", "data:text/html,oi", "arroz com feijão", "semponto"]) assert.equal(cleanLink(bad), null, bad);
+});
+test("links dos itens vão depois do link da lista, para a prévia continuar sendo a lista", () => {
+  const t = listText("Churrasco", groupItems([{ ...it("João", "Carvão"), link: "https://loja.com/c" }]), "https://x.y/l/abc");
+  assert.ok(t.indexOf("https://x.y/l/abc") < t.indexOf("https://loja.com/c"));
+  assert.match(t, /Links:\nCarvão \(João\): https:\/\/loja\.com\/c/);
 });

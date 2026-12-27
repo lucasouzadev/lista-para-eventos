@@ -71,7 +71,7 @@ export async function getList(id: string, device: string): Promise<List | null> 
   if (!l) return null;
   const me = hash(device);
   const [items, lists] = await Promise.all([
-    db().query("SELECT id, person, name, author_hash = $2 AS mine FROM items WHERE list_id = $1 ORDER BY created_at, id", [id, me]),
+    db().query("SELECT id, person, name, link, author_hash = $2 AS mine FROM items WHERE list_id = $1 ORDER BY created_at, id", [id, me]),
     db().query(
       "SELECT id, title, (SELECT count(*)::int FROM items WHERE list_id = l.id) AS count FROM lists l WHERE group_id = $1 ORDER BY created_at, id",
       [l.group_id],
@@ -83,7 +83,7 @@ export async function getList(id: string, device: string): Promise<List | null> 
   };
 }
 
-export function addItem(listId: string, device: string, person: string, name: string, force: boolean): Promise<AddResult> {
+export function addItem(listId: string, device: string, person: string, name: string, force: boolean, link = ""): Promise<AddResult> {
   return transaction(async c => {
     // Trava a lista: duas pessoas ao mesmo tempo não furam o aviso nem o limite.
     const { rows } = await c.query("SELECT kind, max_items FROM lists WHERE id = $1 FOR UPDATE", [listId]);
@@ -95,8 +95,8 @@ export function addItem(listId: string, device: string, person: string, name: st
       const dup = await c.query("SELECT person, name FROM items WHERE list_id = $1 AND item_key = $2 ORDER BY created_at, id", [listId, key]);
       if (dup.rows[0]) return { status: "duplicate", name: dup.rows[0].name, people: dup.rows.map(r => r.person) };
     }
-    await c.query("INSERT INTO items (list_id, person, name, item_key, author_hash) VALUES ($1, $2, $3, $4, $5)", [
-      listId, person, name, key, hash(device),
+    await c.query("INSERT INTO items (list_id, person, name, item_key, author_hash, link) VALUES ($1, $2, $3, $4, $5, $6)", [
+      listId, person, name, key, hash(device), link,
     ]);
     return { status: "added" };
   });

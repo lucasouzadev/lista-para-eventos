@@ -22,12 +22,14 @@ export function listText(title: string, groups: Group[], url: string, { kind = "
     const times = g.count > 1 ? ` (${g.count}x)` : "";
     return names ? `${i + 1}. ${g.name}${times}` : `• ${g.name}${times}: ${g.entries.map(e => entryLabel(g, e)).join(", ")}`;
   });
+  const links = groups.flatMap(g => g.entries.filter(e => e.link).map(e => `${g.name}${names || !e.person ? "" : ` (${e.person})`}: ${e.link}`));
   return [
     [`*${title}*`, description, address && `📍 ${address}`].filter(Boolean).join("\n"),
     lines.join("\n") || "Ninguém colocou nada ainda.",
     limit ? totalLabel(groups, { limit }) : "",
     `Veja a lista e coloque ${names ? "o seu nome" : "o que você vai levar"}:\n${url}`,
     // Depois do link da lista: o WhatsApp monta a prévia com o primeiro endereço da mensagem.
+    links.length > 0 && `Links:\n${links.join("\n")}`,
     address && `Como chegar:\n${mapsLinks(address).google}`,
   ].filter(Boolean).join("\n\n");
 }

@@ -1,5 +1,16 @@
 export type Kind = "items" | "names";
-export type Item = { id: string; person: string; name: string; mine: boolean };
+export type Item = { id: string; person: string; name: string; link: string; mine: boolean };
+
+/** Só endereços de site. Devolve "" quando não há link e null quando não serve. */
+export function cleanLink(value: string): string | null {
+  const s = value.trim();
+  if (!s) return "";
+  if (/\s/.test(s)) return null;
+  try {
+    const url = new URL(/^[a-z][a-z0-9+.-]*:/i.test(s) ? s : `https://${s}`);
+    return /^https?:$/.test(url.protocol) && url.hostname.includes(".") ? url.href : null;
+  } catch { return null; }
+}
 export type Group = { key: string; name: string; count: number; entries: Item[] };
 
 const plain = (s: string) =>
