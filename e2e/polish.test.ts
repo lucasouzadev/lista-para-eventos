@@ -56,12 +56,33 @@ test("arrastar de dentro para fora não fecha nem apaga o que foi escrito", asyn
   await button("Fechar").click(); await gone();
 });
 
+test("o … fica no cabeçalho, a barra tem três botões e mostra qual está acionado", async () => {
+  const menu = (await page.locator(".hero").getByRole("button", { name: "Menu" }).boundingBox())!;
+  assert.ok(menu.y < 80 && menu.x > 300, "… no canto de cima");
+  assert.deepEqual(await page.locator(".dock button:visible").evaluateAll(b => b.map(e => e.getAttribute("aria-label"))), ["Filtrar", "Compartilhar", "Adicionar à lista"]);
+  const fill = (name: string) => button(name).evaluate(e => getComputedStyle(e).backgroundColor);
+  for (const name of ["Filtrar", "Compartilhar", "Adicionar à lista"]) {
+    const idle = await fill(name);
+    await button(name).click();
+    assert.equal(await button(name).getAttribute("aria-expanded").catch(() => null) ?? await page.locator(`.dock [aria-label="${name}"]`).getAttribute("aria-expanded"), "true", name);
+    await page.waitForTimeout(250);
+    assert.notEqual(await page.locator(`.dock [aria-label="${name}"]`).evaluate(e => getComputedStyle(e).backgroundColor), idle, `${name}: acionado muda de cor`);
+    if (name === "Filtrar") await shot("p-0-acionado");
+    await page.keyboard.press("Escape"); await gone(page.locator(".menu")); await gone();
+    await page.locator(`.dock [aria-label="${name}"][aria-expanded=false]`).waitFor(); // o "close" do navegador chega depois
+    assert.equal(await fill(name), idle, `${name}: volta ao normal`);
+  }
+  assert.equal(await page.locator(".dock .sorted").count(), 0);
+  await button("Filtrar").click(); await button("Recentes").click(); assert.equal(await page.locator(".dock .sorted").count(), 1, "ponto avisa que há filtro");
+  await button("Filtrar").click(); await button("Mais antigos").click(); assert.equal(await page.locator(".dock .sorted").count(), 0);
+});
+
 test("menu e filtro fecham com Esc, toque fora e ao escolher, e cabem em 320px", async () => {
   await page.setViewportSize({ width: 320, height: 640 });
   for (const name of ["Menu", "Filtrar"]) {
     await button(name).click(); await inside(".menu"); await shot(`p-1-${name.toLowerCase()}`);
     await page.keyboard.press("Escape"); await gone(page.locator(".menu"));
-    await button(name).click(); await page.mouse.click(160, 200); await gone(page.locator(".menu"));
+    await button(name).click(); await page.mouse.click(20, 400); await gone(page.locator(".menu")); // fora do menu de cima e do de baixo
   }
   assert.deepEqual(await items(), ["Refrigerante", "Arroz", "Zimbro"], "mais antigos é o padrão");
   for (const [order, expected] of [["Recentes", ["Zimbro", "Arroz", "Refrigerante"]], ["A–Z", ["Arroz", "Refrigerante", "Zimbro"]]] as const) {

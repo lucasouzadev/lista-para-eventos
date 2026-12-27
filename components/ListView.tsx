@@ -1,5 +1,5 @@
 "use client";
-import { Check, ChevronDown, ExternalLink, House, ListPlus, MapPin, Pencil, Plus, Settings, Share, SlidersVertical } from "lucide-react";
+import { Check, ChevronDown, Ellipsis, ExternalLink, House, ListPlus, MapPin, Pencil, Plus, Share, SlidersVertical } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -75,6 +75,17 @@ export function ListView({ initial }: { initial: List }) {
     <main className="page list">
       <header className="hero" data-cover={list.cover ? "" : undefined}>
         {list.cover && <img className="cover" src={`/api/lists/${list.id}/cover?v=${list.cover}`} alt="" />}
+        <div className="more">
+          <Popover label="Menu" panel="below end" className="dots" trigger={<Ellipsis aria-hidden />}>
+            {done => (
+              <>
+                <Link href="/" onClick={done}><House size={20} aria-hidden />Início</Link>
+                {list.owner && <button type="button" onClick={() => { done(); setOpen("new"); }}><ListPlus size={20} aria-hidden />Nova lista</button>}
+                {list.owner && <button type="button" onClick={() => { done(); setOpen("edit"); }}><Pencil size={20} aria-hidden />Editar lista</button>}
+              </>
+            )}
+          </Popover>
+        </div>
         <h1>
           {list.lists.length > 1 ? (
             <Popover panel="below" className="switch" trigger={<>{list.title}<ChevronDown aria-hidden /></>}>
@@ -110,26 +121,17 @@ export function ListView({ initial }: { initial: List }) {
 
       <p role="status" className="toast">{done}</p>
       <div className="dock">
-        <Popover label="Menu" panel="above start" className="round" trigger={<Settings aria-hidden />}>
-          {done => (
-            <>
-              <Link href="/" onClick={done}><House size={20} aria-hidden />Início</Link>
-              {list.owner && <button type="button" onClick={() => { done(); setOpen("new"); }}><ListPlus size={20} aria-hidden />Nova lista</button>}
-              {list.owner && <button type="button" onClick={() => { done(); setOpen("edit"); }}><Pencil size={20} aria-hidden />Editar lista</button>}
-            </>
-          )}
-        </Popover>
         <div className="pill">
-          <Popover label="Filtrar" panel="above" trigger={<SlidersVertical aria-hidden />}>
+          <Popover label="Filtrar" panel="above" className={order === "old" ? undefined : "sorted"} trigger={<SlidersVertical aria-hidden />}>
             {done => ORDERS.map(([value, text]) => (
               <button key={value} type="button" aria-pressed={order === value} onClick={() => { setOrder(value); saveOrder(value); done(); }}>
                 {text}{order === value && <Check size={18} aria-hidden />}
               </button>
             ))}
           </Popover>
-          <button type="button" aria-label="Compartilhar" onClick={() => setOpen("share")}><Share aria-hidden /></button>
+          <button type="button" aria-label="Compartilhar" aria-expanded={open === "share"} onClick={() => setOpen("share")}><Share aria-hidden /></button>
         </div>
-        <button type="button" className="round" aria-label="Adicionar à lista" onClick={() => { setDone(""); setOpen("add"); }}><Plus aria-hidden /></button>
+        <button type="button" className="round" aria-label="Adicionar à lista" aria-expanded={open === "add"} onClick={() => { setDone(""); setOpen("add"); }}><Plus aria-hidden /></button>
       </div>
 
       {open === "add" && (

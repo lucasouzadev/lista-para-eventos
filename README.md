@@ -3,7 +3,7 @@
 Listas compartilhadas para eventos: cada um abre o link e coloca o que vai levar, sem repetir. Feito para sair do copia e cola no WhatsApp. Publicação prevista em `lista.ponto.club`.
 
 - Endereço opcional (toque para abrir no Google Maps ou Apple Maps) e link opcional em cada item.
-- Barra com menu, filtro (mais antigos, recentes, A–Z), compartilhar e +. Tocar no item edita ou tira.
+- “…” no cabeçalho (início, nova e editar lista); barra com filtro (mais antigos, recentes, A–Z), compartilhar e +. Tocar no item edita ou tira.
 - Imagem de capa opcional por lista, reduzida no aparelho e guardada no banco.
 - Várias listas no mesmo link (churrasco, jogos, convidados), cada uma com nome, descrição e limite.
 - Reconhece repetidos ("Carvão", "carvao", "2 carvões"), mostra quem já vai levar e conta.

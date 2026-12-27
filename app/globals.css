@@ -61,7 +61,9 @@ legend { font-weight: 550; margin-bottom: .375rem; }
 .hero .cover { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
 .hero[data-cover]::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(to bottom, rgb(30 29 27 / .1) 25%, rgb(30 29 27 / .7) 65%, var(--bg) 100%); }
 .list { isolation: isolate; }
-.hero h1 { margin: 0; }
+.hero h1 { margin: 0; padding-right: 3.25rem; }
+.more { position: absolute; top: calc(.75rem + env(safe-area-inset-top)); right: .75rem; }
+.dots { display: flex; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; border-radius: 50%; background: rgb(0 0 0 / .3); }
 .switch { display: flex; align-items: center; gap: .25rem; max-width: 100%; font-weight: inherit; letter-spacing: inherit; line-height: inherit; text-align: left; overflow-wrap: anywhere; }
 .switch svg { flex: none; width: 1.75rem; height: 1.75rem; color: var(--muted); }
 .address { display: flex; align-items: center; gap: .375rem; align-self: flex-start; min-height: 2.75rem; text-align: left; overflow-wrap: anywhere; }
@@ -77,8 +79,8 @@ legend { font-weight: 550; margin-bottom: .375rem; }
 .backdrop { position: fixed; inset: 0; z-index: 3; cursor: default; }
 .menu { position: absolute; z-index: 4; width: max-content; min-width: 13rem; max-width: calc(100vw - 2rem); max-height: 60dvh; overflow-y: auto; padding: .375rem; border: 1.5px solid var(--line); border-radius: var(--r); background: var(--surface); box-shadow: 0 8px 24px rgb(0 0 0 / .45); font-size: 1rem; font-weight: 400; letter-spacing: normal; line-height: 1.5; text-shadow: none; }
 .menu.below { top: calc(100% + .5rem); left: 0; }
-.menu.above { bottom: calc(100% + .75rem); left: 50%; translate: -50%; }
-.menu.above.start { left: 0; translate: none; }
+.menu.above { bottom: calc(100% + .75rem); left: 0; } /* preso à esquerda do filtro: cabe em 320px */
+.menu.below.end { left: auto; right: 0; }
 .menu a, .menu button { display: flex; width: 100%; gap: .75rem; align-items: center; min-height: 2.875rem; padding: 0 .75rem; border-radius: 6px; color: inherit; text-decoration: none; text-align: left; overflow-wrap: anywhere; }
 .menu small, .menu button[aria-pressed] svg { margin-left: auto; }
 .menu a[aria-current], .menu button[aria-pressed=true] { color: var(--ember); font-weight: 650; }
@@ -89,6 +91,10 @@ legend { font-weight: 550; margin-bottom: .375rem; }
 .round, .pill > button, .pill > .pop > button[aria-label] { display: flex; align-items: center; justify-content: center; width: 3.5rem; height: 3.5rem; }
 .pill { display: flex; padding: 0 .25rem; }
 .pill > button, .pill > .pop > button[aria-label] { border-radius: 2rem; width: 4rem; }
+/* Acionado: preenchido. O ponto no filtro lembra que a ordem não é a padrão, mesmo fechado. */
+.dock button[aria-expanded=true]:not(.backdrop) { background: var(--ink); color: var(--bg); }
+.pill > .pop > button.sorted { position: relative; }
+.sorted::after { content: ""; position: absolute; top: .75rem; right: .875rem; width: .5rem; height: .5rem; border-radius: 50%; background: var(--ember); }
 .toast { position: fixed; z-index: 1; left: 1rem; right: 1rem; bottom: calc(5.25rem + env(safe-area-inset-bottom)); max-width: 30rem; margin: 0 auto; text-align: center; color: var(--ember); pointer-events: none; }
 .toast:not(:empty) { padding: .625rem .875rem; border-radius: var(--r); background: var(--surface); }
 summary { display: flex; align-items: center; min-height: 2.75rem; cursor: pointer; color: var(--muted); text-decoration: underline; text-underline-offset: .2em; list-style: none; }
