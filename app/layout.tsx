@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/inter";
 import "./globals.css";
+import { AppFeel } from "@/components/AppFeel";
 
 const host = process.env.VERCEL_ENV === "production" ? "lista.ponto.club" : (process.env.VERCEL_URL ?? "localhost:3000");
 export const metadata: Metadata = {
@@ -12,5 +13,5 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { themeColor: "#1e1d1b", colorScheme: "dark" };
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return <html lang="pt-BR"><body>{children}</body></html>;
+  return <html lang="pt-BR"><body>{children}<AppFeel /></body></html>;
 }

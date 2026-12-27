@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { itemKey, groupItems, joinNames } from "../lib/items.ts";
-import { listText, fileName, totalLabel } from "../lib/text.ts";
+import { listText, fileName, totalLabel, mapsLinks } from "../lib/text.ts";
 
 const same = (...names: string[]) => {
   const keys = names.map(n => itemKey(n));
@@ -50,4 +50,14 @@ test("lista de nomes no WhatsApp sai numerada, com descrição", () => assert.eq
 test("contagem no singular e no plural", () => {
   assert.equal(totalLabel(groupItems([it("Ana", "gelo")])), "1 item"); assert.equal(totalLabel([]), "0 itens");
   assert.equal(totalLabel(groupItems([it("", "Ana")], "names"), { kind: "names" }), "1 nome"); assert.equal(totalLabel([], { limit: 5 }), "0 de 5");
+});
+
+test("endereço vira link do Google Maps e do Apple Maps", () => assert.deepEqual(mapsLinks("Rua das Flores, 10 & fundos #2"), {
+  google: "https://www.google.com/maps/search/?api=1&query=Rua%20das%20Flores%2C%2010%20%26%20fundos%20%232",
+  apple: "https://maps.apple.com/?q=Rua%20das%20Flores%2C%2010%20%26%20fundos%20%232",
+}));
+test("texto leva o endereço, com o mapa depois do link da lista para a prévia continuar sendo a lista", () => {
+  const t = listText("Churrasco", [], "https://x.y/l/abc", { address: "Rua A, 1" });
+  assert.match(t, /^\*Churrasco\*\n📍 Rua A, 1\n/);
+  assert.ok(t.endsWith(`https://x.y/l/abc\n\nComo chegar:\n${mapsLinks("Rua A, 1").google}`));
 });

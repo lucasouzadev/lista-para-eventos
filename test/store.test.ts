@@ -7,7 +7,7 @@ before(async () => { await db().query(readFileSync("schema.sql", "utf8")); });
 after(() => db().end());
 const dono = "aparelho-dono-0001", ana = "aparelho-ana-00001", joao = "aparelho-joao-0001";
 
-const f = (title: string, more: Partial<Fields> = {}): Fields => ({ title, description: "", limit: null, kind: "items", ...more });
+const f = (title: string, more: Partial<Fields> = {}): Fields => ({ title, description: "", address: "", limit: null, kind: "items", ...more });
 
 test("cria lista com link difícil de adivinhar", async () => {
   const a = (await createList(f("Churrasco"), dono))!, b = await createList(f("Churrasco"), dono) as string;
@@ -80,4 +80,12 @@ test("lista de nomes não confunde Marco com Marcos, mas reconhece nome repetido
   assert.equal((await addItem(id, ana, "", "Marcos", false)).status, "added");
   assert.equal((await addItem(id, ana, "", "Marco", false)).status, "added");
   assert.equal((await addItem(id, joao, "", " MARCOS ", false)).status, "duplicate");
+});
+test("endereço é salvo na criação, editado pelo criador e o banco antigo ganha a coluna", async () => {
+  await db().query("ALTER TABLE lists DROP COLUMN IF EXISTS address");
+  await db().query(readFileSync("schema.sql", "utf8"));
+  const id = (await createList(f("Churrasco", { address: "Rua A, 1" }), dono))!;
+  assert.equal((await getList(id, ana))!.address, "Rua A, 1");
+  await updateList(id, f("Churrasco", { address: "Rua B, 2" }), dono);
+  assert.equal((await getList(id, ana))!.address, "Rua B, 2");
 });

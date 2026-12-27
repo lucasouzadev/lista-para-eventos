@@ -7,7 +7,7 @@ const MAX_LISTS = 20;
 // Só letras e números: "-" ou "_" no fim podem ficar fora do link no WhatsApp.
 const LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
 
-export type Fields = { title: string; description: string; limit: number | null; kind: Kind };
+export type Fields = { title: string; description: string; address: string; limit: number | null; kind: Kind };
 export type List = Fields & { id: string; owner: boolean; items: Item[]; lists: { id: string; title: string; count: number }[] };
 export type AddResult = { status: "added" | "missing" | "full" } | { status: "duplicate"; name: string; people: string[] };
 
@@ -47,16 +47,16 @@ export async function createList(f: Fields, device: string, sibling?: string) {
     group = rows[0].group_id;
   }
   await db().query(
-    "INSERT INTO lists (id, group_id, title, description, max_items, kind, owner_hash) VALUES ($1, $2, $3, $4, $5, $6, $7)",
-    [id, group, f.title, f.description, f.limit, f.kind, hash(device)],
+    "INSERT INTO lists (id, group_id, title, description, address, max_items, kind, owner_hash) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+    [id, group, f.title, f.description, f.address, f.limit, f.kind, hash(device)],
   );
   return id;
 }
 
 /** O tipo (itens ou nomes) não muda depois de criado: os itens já foram gravados com ele. */
 export async function updateList(id: string, f: Omit<Fields, "kind">, device: string) {
-  const r = await db().query("UPDATE lists SET title = $1, description = $2, max_items = $3 WHERE id = $4 AND owner_hash = $5", [
-    f.title, f.description, f.limit, id, hash(device),
+  const r = await db().query("UPDATE lists SET title = $1, description = $2, address = $3, max_items = $4 WHERE id = $5 AND owner_hash = $6", [
+    f.title, f.description, f.address, f.limit, id, hash(device),
   ]);
   return r.rowCount === 1;
 }
@@ -78,7 +78,7 @@ export async function getList(id: string, device: string): Promise<List | null> 
     ),
   ]);
   return {
-    id, title: l.title, description: l.description, limit: l.max_items, kind: l.kind,
+    id, title: l.title, description: l.description, address: l.address, limit: l.max_items, kind: l.kind,
     owner: l.owner_hash === me, items: items.rows, lists: lists.rows,
   };
 }

@@ -21,6 +21,7 @@ export function fields(b: Record<string, unknown>): Fields {
   return {
     title: text(b.title, 60, "Dê um nome para a lista."),
     description: text(b.description, 200),
+    address: text(b.address, 200),
     limit,
     kind: b.kind === "names" ? "names" : "items",
   };

@@ -19,3 +19,5 @@ CREATE TABLE IF NOT EXISTS items (
 );
 CREATE INDEX IF NOT EXISTS items_list_idx ON items (list_id, created_at);
 CREATE INDEX IF NOT EXISTS lists_group_idx ON lists (group_id, created_at);
+-- Bancos criados antes do endereço ganham a coluna aqui.
+ALTER TABLE lists ADD COLUMN IF NOT EXISTS address text NOT NULL DEFAULT '';

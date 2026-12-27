@@ -2,6 +2,13 @@
 * { box-sizing: border-box; margin: 0; }
 html { background: var(--bg); color: var(--ink); font: 400 1rem/1.5 "Inter Variable", system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
 button, input { font: inherit; color: inherit; }
+/* Comportamento de aplicativo: sem seleção, menu de toque longo, brilho azul, zoom de toque duplo ou puxar para recarregar.
+   O zoom com dois dedos continua, para quem precisa ampliar. Campos (16px ou mais) não dão zoom no iPhone. */
+html { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; overscroll-behavior: none; }
+input { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+a, img { -webkit-user-drag: none; }
+a:active, button:active:enabled { opacity: .7; }
 button { cursor: pointer; background: none; border: 0; padding: 0; touch-action: manipulation; }
 button:disabled { cursor: default; opacity: .55; }
 :focus-visible { outline: 3px solid var(--ember); outline-offset: 2px; }
@@ -14,6 +21,8 @@ h1 { font-size: clamp(2.5rem, 12vw, 3.5rem); line-height: 1; letter-spacing: -.0
 h2 { font-size: 1.375rem; letter-spacing: -.04em; line-height: 1.2; }
 .muted, .empty { color: var(--muted); }
 .description { font-size: 1.125rem; overflow-wrap: anywhere; }
+.place p { overflow-wrap: anywhere; }
+.place .row { margin-top: .5rem; }
 .meta { display: flex; gap: 1rem; align-items: center; }
 .error { color: var(--danger); }
 .note { color: var(--ember); }

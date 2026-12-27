@@ -2,10 +2,10 @@
 import { useState } from "react";
 import type { Fields } from "@/lib/store";
 
-type Props = { initial?: Fields; action: string; placeholder: string; onSave: (f: Fields) => Promise<void> };
+type Props = { initial?: Fields; address?: string; action: string; placeholder: string; onSave: (f: Fields) => Promise<void> };
 
 /** O mesmo formulário cria e edita. O tipo só é escolhido na criação. */
-export function ListForm({ initial, action, placeholder, onSave }: Props) {
+export function ListForm({ initial, address = initial?.address, action, placeholder, onSave }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   async function submit(e: React.FormEvent<HTMLFormElement>) {
@@ -14,7 +14,7 @@ export function ListForm({ initial, action, placeholder, onSave }: Props) {
     setBusy(true); setError("");
     try {
       await onSave({
-        title: String(d.get("title")), description: String(d.get("description")),
+        title: String(d.get("title")), description: String(d.get("description")), address: String(d.get("address")),
         limit: d.get("limit") ? Number(d.get("limit")) : null, kind: d.get("kind") === "names" ? "names" : "items",
       });
     } catch (err) { setError((err as Error).message); setBusy(false); }
@@ -26,6 +26,9 @@ export function ListForm({ initial, action, placeholder, onSave }: Props) {
       </label>
       <label>Descrição <span className="muted">(opcional)</span>
         <input name="description" maxLength={200} defaultValue={initial?.description} placeholder="Sábado, 14h, na casa do João" autoComplete="off" />
+      </label>
+      <label>Endereço <span className="muted">(opcional)</span>
+        <input name="address" maxLength={200} defaultValue={address} placeholder="Rua, número, bairro, cidade" autoComplete="street-address" />
       </label>
       {!initial && (
         <fieldset>

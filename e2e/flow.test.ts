@@ -38,6 +38,7 @@ test("do churrasco vazio até o share, com três celulares", async () => {
   const dono = await phone(), ana = await phone(), rui = await phone(320);
   await dono.goto(BASE); await shot(dono, "1-inicio");
   await dono.getByLabel("Nome da lista").fill("Churrasco"); await dono.getByLabel(/Descrição/).fill("Sábado, 14h, na casa do João");
+  await dono.getByLabel(/Endereço/).fill("Rua das Flores, 10, Tijuca, Rio de Janeiro");
   await dono.getByRole("button", { name: "Criar lista" }).click(); await dono.waitForURL(/\/l\/.{12}$/);
   const url = dono.url();
   await dono.getByText("Ninguém colocou nada ainda").waitFor(); await shot(dono, "2-vazia");
@@ -69,6 +70,7 @@ test("do churrasco vazio até o share, com três celulares", async () => {
     await b.click(); await dono.getByRole("dialog").waitFor({ state: "detached" });
     const s = await dono.evaluate(() => (window as any).shared.at(-1));
     assert.ok(s.active, `${name}: share precisa sair no próprio toque`); assert.equal(s.type, type); assert.ok(s.text.includes(url), `${name}: leva o link`);
+    if (name === "Texto") assert.ok(s.text.includes("📍 Rua das Flores") && s.text.includes("google.com/maps"), "leva o endereço");
     if (name === "Texto") assert.match(s.text, /Carvão \(2x\): João, Ana \(2 carvoes\)/);
     else { const buf = Buffer.from(s.b64, "base64"); assert.ok(buf.length > 2000); if (SHOTS) writeFileSync(`${SHOTS}/${s.name}`, buf); }
   }

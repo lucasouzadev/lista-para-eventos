@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { ApiError, api, forget, remember } from "@/lib/client";
 import { entryLabel, groupItems, type Item } from "@/lib/items";
 import type { List } from "@/lib/store";
-import { totalLabel } from "@/lib/text";
+import { mapsLinks, totalLabel } from "@/lib/text";
 import { AddForm } from "./AddForm";
 import { Dialog } from "./Dialog";
 import { ListForm } from "./ListForm";
@@ -63,6 +63,16 @@ export function ListView({ initial }: { initial: List }) {
       )}
       <h1>{list.title}</h1>
       {list.description && <p className="description">{list.description}</p>}
+      {list.address && (
+        <div className="place">
+          <p>{list.address}</p>
+          <div className="row">
+            {Object.entries(mapsLinks(list.address)).map(([app, href]) => (
+              <a key={app} className="button quiet" href={href} target="_blank" rel="noopener noreferrer">{app === "google" ? "Google Maps" : "Apple Maps"}</a>
+            ))}
+          </div>
+        </div>
+      )}
       <p className="muted meta">
         <span>{totalLabel(groups, list)}</span>
         {list.owner && <button type="button" className="link" onClick={() => setOpen("edit")}>editar lista</button>}
@@ -91,7 +101,7 @@ export function ListView({ initial }: { initial: List }) {
       {open === "new" && (
         <Dialog title="nova lista" onClose={() => setOpen(null)}>
           <p className="muted">Ela aparece no mesmo link, ao lado das outras.</p>
-          <ListForm action="Criar lista" placeholder="Jogos, convidados…" onSave={async f => {
+          <ListForm action="Criar lista" address={list.address} placeholder="Jogos, convidados…" onSave={async f => {
             const { id } = await api<{ id: string }>("POST", "", { ...f, sibling: list.id });
             router.push(`/l/${id}`);
           }} />

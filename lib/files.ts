@@ -1,6 +1,6 @@
 "use client";
 import { entryLabel, type Group } from "./items.ts";
-import { fileName, totalLabel, type Extra } from "./text.ts";
+import { fileName, mapsLinks, totalLabel, type Extra } from "./text.ts";
 
 type Input = Extra & { title: string; groups: Group[]; url: string };
 
@@ -34,6 +34,7 @@ export async function makeImage(i: Input) {
     };
     put(i.title, 700, 76, "#f5f3ee");
     if (i.description) { y += 8; put(i.description, 400, 36, "#b3afa6"); }
+    if (i.address) { y += 8; put(i.address, 400, 36, "#f5f3ee"); }
     y += 12; put(totalLabel(i.groups, i), 400, 36, "#b3afa6"); y += 28;
     if (!i.groups.length) put("Ninguém colocou nada ainda.", 400, 42, "#f5f3ee");
     for (const g of i.groups.slice(0, IMAGE_ROWS)) {
@@ -67,6 +68,14 @@ export async function makePdf(i: Input) {
   };
   put(i.title, 24, "bold", 25);
   if (i.description) { y += 1; put(i.description, 11, "normal", 90); }
+  if (i.address) {
+    y += 1; put(i.address, 11, "normal", 25);
+    const maps = mapsLinks(i.address);
+    doc.setTextColor(180, 80, 20);
+    doc.textWithLink("Google Maps", P, y, { url: maps.google });
+    doc.textWithLink("Apple Maps", P + 30, y, { url: maps.apple });
+    y += 6;
+  }
   y += 1; put(totalLabel(i.groups, i), 11, "normal", 90); y += 3;
   if (!i.groups.length) put("Ninguém colocou nada ainda.", 13, "normal", 25);
   for (const g of i.groups) {
